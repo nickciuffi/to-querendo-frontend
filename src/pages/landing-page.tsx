@@ -31,7 +31,7 @@ export function LandingPage() {
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/80 to-[#0F172A]/20" />
 
-      <div className="relative z-10 mx-100 flex min-h-dvh w-full max-w-md flex-col justify-end gap-10 px-6 pt-20 pb-10">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-md flex-col justify-end gap-10 px-6 xl:mx-100 pt-20 pb-20">
         <div className="flex flex-col gap-3 text-center">
           <h1 className="font-heading text-4xl font-bold leading-tight">Tô Querendo</h1>
           <p className="text-base text-white/80">
@@ -40,7 +40,7 @@ export function LandingPage() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 pt-40">
           {features.map((feature) => (
             <div
               key={feature.title}
