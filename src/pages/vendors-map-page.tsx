@@ -16,22 +16,11 @@ import { getBanhistasComIntencao } from "@/services/purchase-intention-service"
 
 const BUYER_RING_COLOR = "#FC800C"
 
-/**
- * TODO: a rota `/intencao-compra/banhistas` ainda não devolve coordenadas. Até lá, espalhamos os
- * banhistas em volta do centro da praia só para visualizar o layout.
- */
-function provisionalPosition(center: [number, number], index: number) {
-  const angle = index * 2.4
-  const radius = 0.0006 + 0.0003 * Math.floor(index / 6)
-  return { lng: center[0] + Math.cos(angle) * radius, lat: center[1] + Math.sin(angle) * radius }
-}
-
 export function VendorsMapPage() {
   const { user } = useAuth()
 
   const beachId = user?.beach?.id
   const beachCenter = getBeachCenter(user?.beach)
-  const [centerLng, centerLat] = beachCenter ?? [null, null]
 
   const [buyers, setBuyers] = React.useState<BuyerWithIntentions[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
@@ -60,19 +49,29 @@ export function VendorsMapPage() {
     }
   }, [])
 
-  // Sem coordenadas da praia não há onde posicionar os banhistas (posições provisórias, ver TODO).
-  const markers = React.useMemo<MapMarker[]>(() => {
-    if (centerLng === null || centerLat === null) return []
-    return buyers.map((buyer, index) => ({
-      id: buyer.id,
-      label: `${buyer.name} — ${buyer.intentions[0].baseProductName}`,
-      ...provisionalPosition([centerLng, centerLat], index),
-      // Foto de perfil do banhista; sem foto, o pin mostra as iniciais.
-      photoUrl: buyer.photoUrl,
-      initials: getInitials(buyer.name),
-      ringColor: BUYER_RING_COLOR,
-    }))
-  }, [buyers, centerLng, centerLat])
+  // Cada banhista é desenhado na última localização que ele enviou para a API.
+  // Quem ainda não enviou nenhuma fica fora do mapa (não há onde posicioná-lo).
+  const markers = React.useMemo<MapMarker[]>(
+    () =>
+      buyers.flatMap((buyer) =>
+        buyer.lat === null || buyer.lng === null
+          ? []
+          : [
+              {
+                id: buyer.id,
+                label: `${buyer.name} — ${buyer.intentions[0].baseProductName}`,
+                lat: buyer.lat,
+                lng: buyer.lng,
+                // Foto de perfil do banhista; sem foto, o pin mostra as iniciais.
+                photoUrl: buyer.photoUrl,
+                initials: getInitials(buyer.name),
+                ringColor: BUYER_RING_COLOR,
+              },
+            ]
+      ),
+    [buyers]
+  )
+  const buyersWithoutLocation = buyers.length - markers.length
 
   const selectedBuyer = buyers.find((buyer) => buyer.id === selectedBuyerId) ?? null
   // A API devolve as intenções da mais recente para a mais antiga: a primeira tem o último local.
@@ -83,12 +82,17 @@ export function VendorsMapPage() {
     if (isLoading) return { title: "Buscando banhistas..." }
     if (error) return { title: error, tone: "error" }
     if (!beachId) return { title: "Escolha uma praia para ver os banhistas" }
-    if (!beachCenter) return { title: "A localização da sua praia ainda não foi cadastrada" }
     if (buyers.length === 0) return { title: "Nenhum banhista querendo comprar agora" }
-    return {
-      title: "Toque em um banhista no mapa",
-      description: `${buyers.length} ${buyers.length === 1 ? "banhista querendo comprar" : "banhistas querendo comprar"}`,
+    if (markers.length === 0) {
+      return {
+        title: "Nenhum banhista com localização disponível",
+        description: `${buyers.length} ${buyers.length === 1 ? "banhista quer comprar, mas ainda não compartilhou" : "banhistas querem comprar, mas ainda não compartilharam"} a localização`,
+      }
     }
+    const onMap = `${markers.length} ${markers.length === 1 ? "banhista querendo comprar" : "banhistas querendo comprar"}`
+    const withoutLocation =
+      buyersWithoutLocation > 0 ? ` (+${buyersWithoutLocation} sem localização)` : ""
+    return { title: "Toque em um banhista no mapa", description: onMap + withoutLocation }
   }
   const status = getStatus()
 
