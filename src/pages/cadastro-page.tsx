@@ -1,6 +1,5 @@
 import * as React from "react"
 import { Link, Navigate, useNavigate } from "react-router-dom"
-import { Waves } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
