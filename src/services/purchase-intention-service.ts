@@ -1,4 +1,5 @@
 import { apiFetch } from "@/services/http-client"
+import { isLatitudeValid, isLongitudeValid } from "@/lib/coordinates"
 import type { BuyerWithIntentions, PurchaseIntention } from "@/lib/types"
 
 interface ApiEnvelope<T> {
@@ -50,21 +51,47 @@ interface BanhistaIntencaoResponse {
   idUsuario: number
   nomeUsuario: string
   urlFotoPerfil?: string | null
+  /** Última localização salva do banhista. Ausente/nula se ele ainda não enviou nenhuma. */
+  latitude?: number | string | null
+  longitude?: number | string | null
   intencoesCompra: IntencaoCompraResponse[]
 }
 
-/** Banhistas com intenção de compra (por enquanto, todos; sem filtro por produto do vendedor). */
+/**
+ * Converte o par latitude/longitude da API em coordenadas utilizáveis no mapa.
+ * Retorna `null` se faltar algum dos dois, se forem inválidos ou se vierem como 0,0
+ * (valor usado como "sem localização" em outras rotas da API).
+ */
+function toBuyerPosition(
+  latitude: number | string | null | undefined,
+  longitude: number | string | null | undefined
+): { lat: number; lng: number } | null {
+  if (latitude == null || longitude == null) return null
+  const lat = Number(latitude)
+  const lng = Number(longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  if (!isLatitudeValid(lat) || !isLongitudeValid(lng)) return null
+  if (lat === 0 && lng === 0) return null
+  return { lat, lng }
+}
+
+/** Banhistas da praia do vendedor com intenção de compra dos produtos que ele vende. */
 export async function getBanhistasComIntencao(): Promise<BuyerWithIntentions[]> {
   const { response } = await apiFetch<ApiEnvelope<BanhistaIntencaoResponse[]>>(
     "/intencao-compra/banhistas"
   )
   return (response ?? [])
-    .map((body) => ({
-      id: body.idUsuario,
-      name: body.nomeUsuario,
-      photoUrl: body.urlFotoPerfil || null,
-      intentions: (body.intencoesCompra ?? []).map(mapIntencaoCompra),
-    }))
+    .map((body) => {
+      const position = toBuyerPosition(body.latitude, body.longitude)
+      return {
+        id: body.idUsuario,
+        name: body.nomeUsuario,
+        photoUrl: body.urlFotoPerfil || null,
+        lat: position?.lat ?? null,
+        lng: position?.lng ?? null,
+        intentions: (body.intencoesCompra ?? []).map(mapIntencaoCompra),
+      }
+    })
     .filter((buyer) => buyer.intentions.length > 0)
 }
 
