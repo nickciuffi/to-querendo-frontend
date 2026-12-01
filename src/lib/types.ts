@@ -37,6 +37,9 @@ export interface BuyerWithIntentions {
   name: string
   /** Foto de perfil do banhista (`urlFotoPerfil`); `null` se ele não tiver. */
   photoUrl: string | null
+  /** Última localização enviada pelo banhista; `null` se ele ainda não enviou nenhuma. */
+  lat: number | null
+  lng: number | null
   intentions: PurchaseIntention[]
 }
 
