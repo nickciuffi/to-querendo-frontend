@@ -12,7 +12,7 @@ export function ProtectedRoute({ role }: ProtectedRouteProps) {
   const { user, hasRole } = useAuth()
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/hello" replace />
   }
 
   if (role && !hasRole(role)) {

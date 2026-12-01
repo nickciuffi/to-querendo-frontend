@@ -1,6 +1,5 @@
 import * as React from "react"
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
-import { Waves } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -54,9 +53,7 @@ export function LoginPage() {
     <div className="flex h-dvh flex-col justify-between overflow-y-auto bg-linear-to-b from-brand-blue/15 via-background to-brand-yellow/10 px-6 py-10">
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex size-16 items-center justify-center rounded-2xl bg-brand-orange text-white shadow-lg shadow-brand-orange/30">
-            <Waves className="size-8" />
-          </div>
+          <img src="/ToQuerendoIcon.svg" alt="Tô Querendo" className="size-16" />
           <div>
             <h1 className="font-heading text-2xl font-semibold text-foreground">Tô Querendo</h1>
             <p className="text-sm text-muted-foreground">
